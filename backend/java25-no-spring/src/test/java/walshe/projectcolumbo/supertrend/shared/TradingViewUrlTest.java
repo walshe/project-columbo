@@ -53,6 +53,15 @@ class TradingViewUrlTest {
     }
 
     @Test
+    void generateUrlIsNullForExchangeVenueWithARefLackingAnExchangePrefix() {
+        // Must agree with exchange(), which is null for these: no link without a usable EXCHANGE: prefix.
+        for (String ref : new String[]{"AAPL", ":AAPL", "NASDAQ:", " :AAPL"}) {
+            assertThat(TradingViewUrl.generateUrl(Provider.TIINGO, "AAPL", Timeframe.D1, AssetVenue.EXCHANGE, ref)).as(ref).isNull();
+            assertThat(TradingViewUrl.exchange(Provider.TIINGO, AssetVenue.EXCHANGE, ref)).as(ref).isNull();
+        }
+    }
+
+    @Test
     void generateUrlUsesTheVerifiedTradingviewRefForExchangeVenue() {
         String url = TradingViewUrl.generateUrl(Provider.TIINGO, "AAPL", Timeframe.D1, AssetVenue.EXCHANGE, "NASDAQ:AAPL");
         assertThat(url).isEqualTo("https://www.tradingview.com/chart/?symbol=NASDAQ%3AAAPL&interval=1D");

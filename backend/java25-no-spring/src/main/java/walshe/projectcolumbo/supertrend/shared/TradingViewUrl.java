@@ -22,7 +22,7 @@ public final class TradingViewUrl {
      * For {@link AssetVenue#EXCHANGE}, this Binance-specific construction (USDT pairing, {@code
      * provider.name()} as the exchange prefix) doesn't apply — {@code tradingviewRef} (a verified
      * {@code EXCHANGE:SYMBOL} string, e.g. {@code "NASDAQ:AAPL"}) is used directly instead. Null
-     * when no verified ref is available for that asset: a fabricated link (wrong exchange, or
+     * when no verified ref is available for that asset (or it isn't in {@code EXCHANGE:SYMBOL} form): a fabricated link (wrong exchange, or
      * Tiingo's own ticker format not matching TradingView's — e.g. {@code "BRK-A"} vs. {@code
      * "BRK.A"}) would be worse than none.
      *
@@ -35,7 +35,8 @@ public final class TradingViewUrl {
             return null;
         }
         if (venue == AssetVenue.EXCHANGE) {
-            return (tradingviewRef == null || tradingviewRef.isBlank()) ? null : chartUrl(tradingviewRef, timeframe);
+            // A ref with no EXCHANGE: prefix is as unusable as a missing one - same rule as exchange().
+            return refExchange(tradingviewRef) == null ? null : chartUrl(tradingviewRef, timeframe);
         }
         String fullSymbol = symbol.endsWith("USDT") ? symbol : symbol + "USDT";
         if (venue == AssetVenue.FUTURES) {
@@ -49,7 +50,7 @@ public final class TradingViewUrl {
      * {@link #generateUrl} puts in the TradingView symbol, so the label and the link can never
      * disagree. For {@link AssetVenue#EXCHANGE} it is the part of {@code tradingviewRef} before the
      * first {@code ':'} (e.g. {@code NASDAQ} from {@code NASDAQ:AAPL}), or null when there is no
-     * verified ref; for every other venue it is {@code provider.name()} (e.g. {@code MEXC}).
+     * verified ref in that form; for every other venue it is {@code provider.name()} (e.g. {@code MEXC}).
      * Null if {@code provider} or {@code venue} is null.
      */
     public static String exchange(Provider provider, AssetVenue venue, String tradingviewRef) {
@@ -59,11 +60,20 @@ public final class TradingViewUrl {
         if (venue != AssetVenue.EXCHANGE) {
             return provider.name();
         }
+        return refExchange(tradingviewRef);
+    }
+
+    /** The {@code EXCHANGE} part of a verified {@code EXCHANGE:SYMBOL} ref; null if absent or not in that form. */
+    private static String refExchange(String tradingviewRef) {
         if (tradingviewRef == null || tradingviewRef.isBlank()) {
             return null;
         }
         int colon = tradingviewRef.indexOf(':');
-        return colon <= 0 ? null : tradingviewRef.substring(0, colon).trim();
+        if (colon <= 0 || colon == tradingviewRef.length() - 1) {
+            return null;
+        }
+        String exchange = tradingviewRef.substring(0, colon).trim();
+        return exchange.isEmpty() ? null : exchange;
     }
 
     private static String chartUrl(String tradingviewSymbol, Timeframe timeframe) {
