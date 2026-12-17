@@ -3,6 +3,8 @@ package walshe.projectcolumbo.supertrend.api;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import walshe.projectcolumbo.supertrend.indicator.SuperTrendDirection;
 import walshe.projectcolumbo.supertrend.shared.AssetClass;
+import walshe.projectcolumbo.supertrend.shared.AssetVenue;
+import walshe.projectcolumbo.supertrend.shared.Provider;
 import walshe.projectcolumbo.supertrend.shared.Timeframe;
 import walshe.projectcolumbo.supertrend.signal.SignalEvent;
 
@@ -16,6 +18,11 @@ import java.util.Objects;
  * charting library can plot it directly: every {@code time} is the bar's open time in UTC epoch
  * seconds, and every overlay point shares the {@code time} of the candle it belongs to.
  *
+ * @param exchange       display name of the exchange the prices come from - the same prefix as in
+ *                       {@code tradingviewUrl}: the {@code tradingviewRef} prefix for a real equity
+ *                       (e.g. NASDAQ), else the provider (e.g. MEXC); null for a real equity with
+ *                       no verified TradingView ref
+ * @param source         where this asset's candles are ingested from; always present
  * @param hasMore        true when older candles exist inside the requested window before {@code candles[0]}
  * @param supertrend     per-candle SuperTrend line - only present with {@code include=supertrend}
  * @param signals        trend flips only (never NONE) - only present with {@code include=supertrend}
@@ -28,6 +35,8 @@ public record CandlesResponse(
         String name,
         AssetClass assetClass,
         Timeframe timeframe,
+        String exchange,
+        Source source,
         String tradingviewUrl,
         boolean hasMore,
         List<Bar> candles,
@@ -41,7 +50,23 @@ public record CandlesResponse(
         Objects.requireNonNull(symbol, "symbol must not be null");
         Objects.requireNonNull(assetClass, "assetClass must not be null");
         Objects.requireNonNull(timeframe, "timeframe must not be null");
+        Objects.requireNonNull(source, "source must not be null");
         Objects.requireNonNull(candles, "candles must not be null");
+    }
+
+    /**
+     * The market-data source behind this asset's candles.
+     *
+     * @param symbol the ticker exactly as ingestion sends it to that source's market-data API
+     *               (e.g. BTCUSDT on MEXC, BRK-A on Tiingo) - what a client subscribes to on the
+     *               source's own live API, not the TradingView spelling
+     */
+    public record Source(Provider provider, AssetVenue venue, String symbol) {
+        public Source {
+            Objects.requireNonNull(provider, "provider must not be null");
+            Objects.requireNonNull(venue, "venue must not be null");
+            Objects.requireNonNull(symbol, "symbol must not be null");
+        }
     }
 
     /** One OHLCV bar; {@code time} is its open time in UTC epoch seconds. */

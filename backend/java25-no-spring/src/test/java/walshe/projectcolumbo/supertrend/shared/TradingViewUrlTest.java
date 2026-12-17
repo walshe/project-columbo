@@ -2,6 +2,8 @@ package walshe.projectcolumbo.supertrend.shared;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 class TradingViewUrlTest {
@@ -103,5 +105,60 @@ class TradingViewUrlTest {
     @Test
     void watchlistSymbolIsNullForMalformedUrl() {
         assertThat(TradingViewUrl.watchlistSymbol("ht tp://bad url")).isNull();
+    }
+
+    @Test
+    void exchangeIsProviderNameForMexcVenue() {
+        assertThat(TradingViewUrl.exchange(Provider.MEXC, AssetVenue.MEXC, null)).isEqualTo("MEXC");
+    }
+
+    @Test
+    void exchangeIsProviderNameForBinanceSpotAndFutures() {
+        assertThat(TradingViewUrl.exchange(Provider.BINANCE, AssetVenue.SPOT, null)).isEqualTo("BINANCE");
+        assertThat(TradingViewUrl.exchange(Provider.BINANCE, AssetVenue.FUTURES, null)).isEqualTo("BINANCE");
+    }
+
+    @Test
+    void exchangeIgnoresTradingviewRefForNonExchangeVenues() {
+        assertThat(TradingViewUrl.exchange(Provider.MEXC, AssetVenue.MEXC, "NASDAQ:AAPL")).isEqualTo("MEXC");
+    }
+
+    @Test
+    void exchangeIsTheRefPrefixForExchangeVenue() {
+        assertThat(TradingViewUrl.exchange(Provider.TIINGO, AssetVenue.EXCHANGE, "NASDAQ:AAPL")).isEqualTo("NASDAQ");
+    }
+
+    @Test
+    void exchangeIsNullForExchangeVenueWithoutAUsableRef() {
+        assertThat(TradingViewUrl.exchange(Provider.TIINGO, AssetVenue.EXCHANGE, null)).isNull();
+        assertThat(TradingViewUrl.exchange(Provider.TIINGO, AssetVenue.EXCHANGE, "  ")).isNull();
+        assertThat(TradingViewUrl.exchange(Provider.TIINGO, AssetVenue.EXCHANGE, "AAPL")).isNull();
+    }
+
+    @Test
+    void exchangeIsNullWhenProviderOrVenueIsNull() {
+        assertThat(TradingViewUrl.exchange(null, AssetVenue.MEXC, null)).isNull();
+        assertThat(TradingViewUrl.exchange(Provider.MEXC, null, null)).isNull();
+    }
+
+    @Test
+    void exchangeAlwaysMatchesTheGeneratedUrlPrefix() {
+        record Case(Provider provider, String symbol, AssetVenue venue, String ref) {
+        }
+        List<Case> cases = List.of(
+                new Case(Provider.MEXC, "BTCUSDT", AssetVenue.MEXC, null),
+                new Case(Provider.MEXC, "AAPLONUSDT", AssetVenue.MEXC, null),
+                new Case(Provider.BINANCE, "ETH", AssetVenue.SPOT, null),
+                new Case(Provider.BINANCE, "BITO", AssetVenue.FUTURES, null),
+                new Case(Provider.TIINGO, "AAPL", AssetVenue.EXCHANGE, "NASDAQ:AAPL"),
+                new Case(Provider.TIINGO, "BRK-A", AssetVenue.EXCHANGE, "NYSE:BRK.A"));
+        for (Case c : cases) {
+            for (Timeframe timeframe : Timeframe.values()) {
+                String url = TradingViewUrl.generateUrl(c.provider(), c.symbol(), timeframe, c.venue(), c.ref());
+                assertThat(TradingViewUrl.watchlistSymbol(url))
+                        .as("%s", c)
+                        .startsWith(TradingViewUrl.exchange(c.provider(), c.venue(), c.ref()) + ":");
+            }
+        }
     }
 }

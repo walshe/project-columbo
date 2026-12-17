@@ -6,6 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import walshe.projectcolumbo.supertrend.indicator.Candle;
 import walshe.projectcolumbo.supertrend.shared.AssetVenue;
+import walshe.projectcolumbo.supertrend.shared.ProviderSymbol;
 import walshe.projectcolumbo.supertrend.shared.Timeframe;
 
 import java.io.IOException;
@@ -169,9 +170,9 @@ public final class BinanceMarketDataProvider implements MarketDataProvider {
         );
     }
 
+    /** Same normalization for spot and futures; shared with the candles API's {@code source.symbol}. */
     static String normalizeSymbol(String symbol) {
-        String normalized = symbol.replace("/", "").replace("-", "").toUpperCase();
-        return normalized.endsWith("USDT") ? normalized : normalized + "USDT";
+        return ProviderSymbol.forVenue(AssetVenue.SPOT, symbol);
     }
 
     private JsonNode readTreeOrNull(String body) {

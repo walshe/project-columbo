@@ -22,6 +22,7 @@ import walshe.projectcolumbo.supertrend.persistence.IngestionRunDao;
 import walshe.projectcolumbo.supertrend.persistence.SchemaMigrator;
 import walshe.projectcolumbo.supertrend.persistence.SignalStateDao;
 import walshe.projectcolumbo.supertrend.persistence.SuperTrendIndicatorDao;
+import walshe.projectcolumbo.supertrend.shared.AssetVenue;
 import walshe.projectcolumbo.supertrend.shared.Provider;
 import walshe.projectcolumbo.supertrend.shared.Timeframe;
 import walshe.projectcolumbo.supertrend.signal.SignalEvent;
@@ -110,7 +111,12 @@ class CandlesHandlerIntegrationTest {
             assertThat(body.get("symbol").asText()).isEqualTo("CH1USDT");
             assertThat(body.get("timeframe").asText()).isEqualTo("D1");
             assertThat(body.get("assetClass").asText()).isEqualTo("CRYPTO");
-            assertThat(body.get("tradingviewUrl").asText()).contains("tradingview.com");
+            assertThat(body.get("tradingviewUrl").asText())
+                    .isEqualTo("https://www.tradingview.com/chart/?symbol=BINANCE%3ACH1USDT&interval=1D");
+            assertThat(body.get("exchange").asText()).isEqualTo("BINANCE");
+            assertThat(body.get("source").get("provider").asText()).isEqualTo("BINANCE");
+            assertThat(body.get("source").get("venue").asText()).isEqualTo("SPOT");
+            assertThat(body.get("source").get("symbol").asText()).isEqualTo("CH1USDT");
             assertThat(body.has("stale")).isTrue();
             assertThat(body.has("candlesThrough")).isTrue();
             assertThat(body.has("supertrend")).isFalse();
@@ -278,6 +284,72 @@ class CandlesHandlerIntegrationTest {
     }
 
     @Test
+    void mexcAssetNamesMexcAsExchangeAndSource() {
+        long assetId = seedAsset("CH11USDT", Provider.MEXC, AssetVenue.MEXC, "CRYPTO", "Channel Eleven", null);
+        seedDailyCandles(assetId, 3);
+
+        JavalinTest.test(app(), (server, client) -> {
+            Response response = client.get("/api/v1/candles?symbol=CH11USDT&timeframe=D1");
+            assertThat(response.code()).isEqualTo(200);
+            JsonNode body = json(response);
+
+            assertThat(body.get("exchange").asText()).isEqualTo("MEXC");
+            assertThat(body.get("source")).isEqualTo(JsonSupport.OBJECT_MAPPER.readTree(
+                    "{\"provider\":\"MEXC\",\"venue\":\"MEXC\",\"symbol\":\"CH11USDT\"}"));
+            // Pre-existing fields keep their values alongside the new ones.
+            assertThat(body.get("symbol").asText()).isEqualTo("CH11USDT");
+            assertThat(body.get("name").asText()).isEqualTo("Channel Eleven");
+            assertThat(body.get("assetClass").asText()).isEqualTo("CRYPTO");
+            assertThat(body.get("timeframe").asText()).isEqualTo("D1");
+            assertThat(body.get("tradingviewUrl").asText())
+                    .isEqualTo("https://www.tradingview.com/chart/?symbol=MEXC%3ACH11USDT&interval=1D");
+            assertThat(body.get("hasMore").asBoolean()).isFalse();
+            assertThat(body.get("candles")).hasSize(3);
+            assertThat(body.has("lastIngestionAt")).isTrue();
+            assertThat(body.has("candlesThrough")).isTrue();
+            assertThat(body.has("stale")).isTrue();
+        });
+    }
+
+    @Test
+    void realEquityWithVerifiedRefNamesListingExchangeAndTiingoSource() {
+        long assetId = seedAsset("CH12", Provider.TIINGO, AssetVenue.EXCHANGE, "STOCK", null, "NASDAQ:CH12");
+        seedDailyCandles(assetId, 3);
+
+        JavalinTest.test(app(), (server, client) -> {
+            Response response = client.get("/api/v1/candles?symbol=CH12&timeframe=D1");
+            assertThat(response.code()).isEqualTo(200);
+            JsonNode body = json(response);
+
+            assertThat(body.get("exchange").asText()).isEqualTo("NASDAQ");
+            assertThat(body.get("source")).isEqualTo(JsonSupport.OBJECT_MAPPER.readTree(
+                    "{\"provider\":\"TIINGO\",\"venue\":\"EXCHANGE\",\"symbol\":\"CH12\"}"));
+            assertThat(body.get("tradingviewUrl").asText())
+                    .isEqualTo("https://www.tradingview.com/chart/?symbol=NASDAQ%3ACH12&interval=1D");
+        });
+    }
+
+    @Test
+    void realEquityWithoutRefHasNullExchangeButFullSource() {
+        long assetId = seedAsset("CH13-A", Provider.TIINGO, AssetVenue.EXCHANGE, "STOCK", null, null);
+        seedDailyCandles(assetId, 3);
+
+        JavalinTest.test(app(), (server, client) -> {
+            Response response = client.get("/api/v1/candles?symbol=CH13-A&timeframe=D1");
+            assertThat(response.code()).isEqualTo(200);
+            JsonNode body = json(response);
+
+            assertThat(body.has("exchange")).as("exchange key present, not omitted").isTrue();
+            assertThat(body.get("exchange").isNull()).isTrue();
+            assertThat(body.has("tradingviewUrl")).isTrue();
+            assertThat(body.get("tradingviewUrl").isNull()).isTrue();
+            // Source is the provider-native ticker (Tiingo's BRK-A style), independent of any TradingView ref.
+            assertThat(body.get("source")).isEqualTo(JsonSupport.OBJECT_MAPPER.readTree(
+                    "{\"provider\":\"TIINGO\",\"venue\":\"EXCHANGE\",\"symbol\":\"CH13-A\"}"));
+        });
+    }
+
+    @Test
     void coverageEndpointStillRoutesAlongsideCandles() {
         JavalinTest.test(app(), (server, client) -> {
             Response response = client.get("/api/v1/candles/coverage");
@@ -311,6 +383,27 @@ class CandlesHandlerIntegrationTest {
             statement.setString(1, symbol);
             statement.setString(2, provider.name());
             statement.setBoolean(3, active);
+            try (var resultSet = statement.executeQuery()) {
+                resultSet.next();
+                return resultSet.getLong("id");
+            }
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private static long seedAsset(String symbol, Provider provider, AssetVenue venue, String assetClass, String name,
+                                  String tradingviewRef) {
+        try (var connection = dataSource.getConnection();
+             var statement = connection.prepareStatement(
+                     "INSERT INTO asset (symbol, provider, active, venue, asset_class, name, tradingview_ref) "
+                             + "VALUES (?, ?::provider, true, ?::asset_venue, ?::asset_class, ?, ?) RETURNING id")) {
+            statement.setString(1, symbol);
+            statement.setString(2, provider.name());
+            statement.setString(3, venue.name());
+            statement.setString(4, assetClass);
+            statement.setString(5, name);
+            statement.setString(6, tradingviewRef);
             try (var resultSet = statement.executeQuery()) {
                 resultSet.next();
                 return resultSet.getLong("id");

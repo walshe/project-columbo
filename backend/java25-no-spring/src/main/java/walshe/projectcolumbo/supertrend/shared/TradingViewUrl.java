@@ -41,7 +41,29 @@ public final class TradingViewUrl {
         if (venue == AssetVenue.FUTURES) {
             fullSymbol = fullSymbol + ".P";
         }
-        return chartUrl(provider.name() + ":" + fullSymbol, timeframe);
+        return chartUrl(exchange(provider, venue, tradingviewRef) + ":" + fullSymbol, timeframe);
+    }
+
+    /**
+     * Display name of the exchange an asset's prices come from: the same {@code EXCHANGE} prefix
+     * {@link #generateUrl} puts in the TradingView symbol, so the label and the link can never
+     * disagree. For {@link AssetVenue#EXCHANGE} it is the part of {@code tradingviewRef} before the
+     * first {@code ':'} (e.g. {@code NASDAQ} from {@code NASDAQ:AAPL}), or null when there is no
+     * verified ref; for every other venue it is {@code provider.name()} (e.g. {@code MEXC}).
+     * Null if {@code provider} or {@code venue} is null.
+     */
+    public static String exchange(Provider provider, AssetVenue venue, String tradingviewRef) {
+        if (provider == null || venue == null) {
+            return null;
+        }
+        if (venue != AssetVenue.EXCHANGE) {
+            return provider.name();
+        }
+        if (tradingviewRef == null || tradingviewRef.isBlank()) {
+            return null;
+        }
+        int colon = tradingviewRef.indexOf(':');
+        return colon <= 0 ? null : tradingviewRef.substring(0, colon).trim();
     }
 
     private static String chartUrl(String tradingviewSymbol, Timeframe timeframe) {

@@ -18,6 +18,7 @@ import walshe.projectcolumbo.supertrend.freshness.FreshnessStatus;
 import walshe.projectcolumbo.supertrend.indicator.Candle;
 import walshe.projectcolumbo.supertrend.persistence.Asset;
 import walshe.projectcolumbo.supertrend.persistence.AssetDao;
+import walshe.projectcolumbo.supertrend.shared.ProviderSymbol;
 import walshe.projectcolumbo.supertrend.shared.Timeframe;
 import walshe.projectcolumbo.supertrend.shared.TradingViewUrl;
 
@@ -72,7 +73,16 @@ public final class CandlesHandler {
                     + "direction UP = bullish/line below price, DOWN = bearish/line above price) and `signals` (only the bars where the "
                     + "trend flipped). These are the exact values behind /api/v1/signals and the briefings - plot them rather than "
                     + "recomputing SuperTrend client-side, which would drift (it is recursive and depends on history outside the window). "
-                    + "Stale data is still returned (200); check `stale`/`candlesThrough`.",
+                    + "Stale data is still returned (200); check `stale`/`candlesThrough`. "
+                    + "`exchange` is a display label for where the prices come from, the same prefix used in `tradingviewUrl`: "
+                    + "for a real equity (venue EXCHANGE) the listing exchange from its verified TradingView reference (e.g. NASDAQ), "
+                    + "for every other venue the provider (e.g. MEXC, BINANCE). It is null for a real equity with no verified "
+                    + "TradingView reference (tradingviewUrl is null then too). `source` is always present and says where the candles "
+                    + "are ingested from: `provider` (MEXC, BINANCE, TIINGO), `venue` (MEXC, SPOT, FUTURES, EXCHANGE) and `symbol`, the "
+                    + "ticker exactly as Columbo sends it to that provider's market-data API (e.g. BTCUSDT on MEXC, BRK-A on Tiingo). "
+                    + "To draw the forming candle live, subscribe to `source.symbol` on that provider's own public live API; Columbo "
+                    + "has no streaming endpoint and never stores the forming bar. Do not derive the symbol from `tradingviewUrl`, "
+                    + "which uses TradingView's spelling (e.g. a .P suffix for Binance futures, BRK.A instead of BRK-A).",
             queryParams = {
                     @OpenApiParam(name = "symbol", type = String.class, required = true,
                             description = "Exact, case-sensitive symbol of an active asset, e.g. BTCUSDT."),
@@ -190,7 +200,10 @@ public final class CandlesHandler {
 
         FreshnessMetadata metadata = freshnessService.metadataFor(status);
         String tradingviewUrl = TradingViewUrl.generateUrl(asset.provider(), asset.symbol(), timeframe, asset.venue(), asset.tradingviewRef());
-        return new CandlesResponse(asset.symbol(), asset.name(), asset.assetClass(), timeframe, tradingviewUrl, chart.hasMore(),
+        String exchange = TradingViewUrl.exchange(asset.provider(), asset.venue(), asset.tradingviewRef());
+        CandlesResponse.Source source = new CandlesResponse.Source(
+                asset.provider(), asset.venue(), ProviderSymbol.forVenue(asset.venue(), asset.symbol()));
+        return new CandlesResponse(asset.symbol(), asset.name(), asset.assetClass(), timeframe, exchange, source, tradingviewUrl, chart.hasMore(),
                 bars, superTrend, signals, metadata.lastSuccessfulIngestionAt(), metadata.latestCandleDate(), !status.upToDate());
     }
 
