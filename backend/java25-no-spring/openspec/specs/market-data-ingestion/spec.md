@@ -37,10 +37,10 @@ A provider error for one asset SHALL NOT abort ingestion for other assets in the
 - **THEN** ingestion continues for the remaining assets, and the failed asset is counted in the run's error count with its error captured in the error sample
 
 ### Requirement: Invalid-symbol assets are deactivated
-When Binance responds with an invalid-symbol error for an asset, the system SHALL mark that asset inactive so future runs skip it, rather than repeatedly failing on it.
+When a provider (MEXC or Binance, which share the invalid-symbol error shape) responds with an invalid-symbol error for an asset, the system SHALL mark that asset inactive so future runs skip it, rather than repeatedly failing on it.
 
 #### Scenario: Asset deactivated after invalid-symbol response
-- **WHEN** Binance responds with its invalid-symbol error code for an asset's configured provider ID
+- **WHEN** the asset's provider responds with its invalid-symbol error code for that asset's symbol
 - **THEN** the system marks that asset inactive and does not include it in subsequent ingestion runs
 
 ### Requirement: D1-to-W1 rollup

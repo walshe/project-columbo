@@ -26,7 +26,7 @@ The system SHALL authenticate all requests to Tiingo's API using an API key sour
 
 #### Scenario: Missing API key
 - **WHEN** `TIINGO_API_KEY` is not configured in the environment
-- **THEN** the system fails to construct the Tiingo client at startup rather than attempting unauthenticated requests
+- **THEN** the system starts without constructing a Tiingo client or routing the `EXCHANGE` venue, and never sends an unauthenticated Tiingo request (see `market-data-ingestion`: Tiingo assets can be deactivated without a required credential)
 
 ### Requirement: Candle volume is dollar-notional value, consistent across providers
 The system SHALL store each candle's `volume` as the dollar-notional value traded (price times shares/units traded) regardless of which provider it was sourced from, so that a cross-provider comparison or aggregation of `volume` (e.g. a liquidity ranking) is meaningful.

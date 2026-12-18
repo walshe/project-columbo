@@ -4,7 +4,7 @@
 Compute SuperTrend deterministically from finalized candles on any timeframe, incrementally over a bounded warm-up window, skipping assets with no new candle.
 ## Requirements
 ### Requirement: SuperTrend computed from finalized candles only
-The system SHALL compute SuperTrend (True Range, Wilder ATR, basic/final bands, direction) from an ordered oldest-to-newest sequence of finalized candles for a single asset and timeframe, using `atrLength=10` and `multiplier=2.0` as fixed defaults. The system SHALL never compute SuperTrend using a candle whose close time has not yet finalized (i.e. is on or after the current UTC-midnight boundary).
+The system SHALL compute SuperTrend (True Range, Wilder ATR, basic/final bands, direction) from an ordered oldest-to-newest sequence of finalized candles for a single asset and timeframe, using the fixed default settings defined in `supertrend-calculation` (ATR length 10, multiplier 3.0). The system SHALL never compute SuperTrend using a candle whose close time has not yet finalized (i.e. is on or after the current UTC-midnight boundary).
 
 #### Scenario: Full calculation over a candle history
 - **WHEN** SuperTrend is calculated over an ordered list of finalized candles for one asset/timeframe

@@ -15,10 +15,10 @@ A pipeline run SHALL execute its phases strictly in order — ingestion, then D1
 - **THEN** individual assets' computations may execute concurrently on virtual threads, but the phase as a whole does not begin until ingestion has fully completed, and does not report complete until every asset's computation has finished
 
 ### Requirement: Concurrent-run prevention
-The system SHALL reject a new pipeline run request for a given provider+timeframe if a run for that same provider+timeframe is currently in `RUNNING` status, responding with a conflict rather than starting a second run.
+The system SHALL reject a new pipeline run request for a given timeframe if a run for that same timeframe is currently in `RUNNING` status (the lock is provider-agnostic; see `market-data-ingestion`), responding with a conflict rather than starting a second run.
 
 #### Scenario: Second run rejected while one is in progress
-- **WHEN** a new run is requested for a provider+timeframe while an existing run for that same provider+timeframe is `RUNNING`
+- **WHEN** a new run is requested for a timeframe while an existing run for that same timeframe is `RUNNING`
 - **THEN** the new run is rejected with a conflict response and no new run record is created
 
 ### Requirement: Run status lifecycle
