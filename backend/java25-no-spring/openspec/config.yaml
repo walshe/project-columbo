@@ -23,6 +23,6 @@ rules:
   specs:
     - Use concrete example values (real symbols, timeframes) in scenarios
   tasks:
-    - Include updating @OpenApi descriptions for any API change, and developer-notes.md/README.md when a convention or env var changes
+    - Include updating @OpenApi descriptions for any API change, and developer-notes.md/README.md, plus /AGENTS.md (commands, conventions, providers, workflow), when a convention, env var, command or provider changes
     - End with a full `mvn clean test` run, `mvn verify -Pe2e` when ingestion/pipeline/Docker changes, and a post-deploy spot-check task
     - Never put personal details, secrets or private repo names in any artifact
