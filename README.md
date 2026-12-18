@@ -67,7 +67,7 @@ The exact sections available depend on which backend is serving the request — 
 
 # ⚙️ For Developers
 
-This repository contains **three parallel, independent backend implementations** of the same market-intelligence engine (ingest Binance OHLCV → compute SuperTrend → detect signal flips → aggregate market breadth → expose a REST API). They share no code, schema, or database — each is a self-contained evaluation of a different stack. Pick whichever one you're actually working on and read its own README/notes; this page is just the map.
+This repository contains **three parallel, independent backend implementations** of the same market-intelligence engine (ingest exchange OHLCV — Binance in the original two, MEXC in `backend/java25-no-spring` → compute SuperTrend → detect signal flips → aggregate market breadth → expose a REST API). They share no code, schema, or database — each is a self-contained evaluation of a different stack. Pick whichever one you're actually working on and read its own README/notes; this page is just the map.
 
 | Backend | Stack | Status | Docs |
 |---|---|---|---|

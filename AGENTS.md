@@ -62,7 +62,7 @@ The active module is `backend/java25-no-spring`. Run everything from that direct
 - **Live and paid services:**
   - Tests never call real market-data providers; e2e stubs them with WireMock.
   - A running app calls MEXC's public API.
-  - `TIINGO_API_KEY` is **optional**: Tiingo is only used if it is set. The module README still calls it required, which is out of date.
+  - `TIINGO_API_KEY` is **optional**: Tiingo is only used if it is set.
   - The `pr_agent` review bot runs on a paid LLM key (a repo secret) on every PR open and every `/review` comment.
 - **Other backends:**
   - `backend/java`: see its README (Docker Compose).

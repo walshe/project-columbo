@@ -8,10 +8,10 @@ The rewrite (`openspec/changes/supertrend-core-java25-rewrite/`) is functionally
 
 ## Package layout
 
-Ten packages under `walshe.projectcolumbo.supertrend`:
+Eleven packages under `walshe.projectcolumbo.supertrend`:
 
 - `indicator` — `Candle`, `SuperTrendCalculator`, `IndicatorComputationService`
-- `ingestion` — Binance market data provider, `CandleIngestionService`, backfill validation/config
+- `ingestion` — market data providers (`MexcMarketDataProvider`, the only active one; Binance and Tiingo clients kept for their deactivated assets), `CandleIngestionService`, backfill validation/config
 - `rollup` — D1→W1 candle rollup
 - `signal` — trend-state/flip detection, the signals read model, cross-timeframe confluence, condition scanning
 - `pulse` — market-breadth snapshot computation
@@ -19,7 +19,8 @@ Ten packages under `walshe.projectcolumbo.supertrend`:
 - `api` — Javalin HTTP layer: one handler + response DTO(s) per capability
 - `persistence` — hand-written JDBC DAOs, connection pool, schema migration
 - `freshness` — staleness evaluation shared by every read endpoint
-- `shared` — cross-cutting value types (`Timeframe`, `Provider`)
+- `chart` — `CandleChartService`, the read model behind `GET /candles`
+- `shared` — cross-cutting value types (`Timeframe`, `Provider`, `AssetVenue`, `AssetClass`, `TradingViewUrl`, `ProviderSymbol`)
 
 See `openspec/changes/supertrend-core-java25-rewrite/design.md` for the full rationale behind every major decision (why no Spring, why Javalin for HTTP, why plain JDBC, etc.) and its "Final Package Layout" / "Group 16 Validation Results" sections for how this was validated against real market data and against `backend/java`'s equivalent output.
 
@@ -70,9 +71,10 @@ docker compose -f compose.yaml -f compose.prod.yaml --profile prod up -d
 | `SUPERTREND_DB_PASSWORD` | no | `postgres` | Postgres password |
 | `SUPERTREND_BACKFILL_START` | **yes** | — | ISO-8601 timestamp; how far back to backfill candles. Must be far enough in the past to give W1 SuperTrend's ATR at least ~147 days (~20 weekly candles) to warm up — startup fails fast (`BackfillStartValidator`) if it isn't. For SuperTrend flips that match full-history charts (e.g. TradingView), use `2024-07-01T00:00:00Z` or earlier - a later start makes the W1 line begin mid-trend and miss earlier flips. |
 | `SUPERTREND_HTTP_PORT` | no | `8080` | HTTP port the API listens on |
-| `SUPERTREND_BINANCE_SPOT_BASE_URL` | no | `https://api.binance.com` | Base URL for SPOT-venue assets. Overridable so tests can point the app at a stub server instead of the real Binance API - see the end-to-end test below |
+| `SUPERTREND_MEXC_BASE_URL` | no | `https://api.mexc.com` | Base URL for MEXC-venue assets, which since the MEXC migration (`V25`/`V26`) are the only active ones. MEXC's klines API needs no key. Overridable so tests can point the app at a stub server - see the end-to-end test below |
+| `SUPERTREND_BINANCE_SPOT_BASE_URL` | no | `https://api.binance.com` | Base URL for SPOT-venue assets (deactivated since `V26`). Overridable so tests can point the app at a stub server instead of the real Binance API - see the end-to-end test below |
 | `SUPERTREND_BINANCE_FUTURES_BASE_URL` | no | `https://fapi.binance.com` | Base URL for FUTURES-venue assets (e.g. stocks/ETFs traded as Binance perpetual futures). Same override use case as the spot variable above |
-| `TIINGO_API_KEY` | **yes** | — | API key for Tiingo's daily prices API, used for EXCHANGE-venue (real equity) assets. Startup fails fast if unset |
+| `TIINGO_API_KEY` | no | — | API key for Tiingo's daily prices API, used for EXCHANGE-venue (real equity) assets. Optional since the MEXC migration: the Tiingo client is only built when this is set, and every Tiingo asset is deactivated (`V26`) |
 | `SUPERTREND_TIINGO_BASE_URL` | no | `https://api.tiingo.com` | Base URL for EXCHANGE-venue assets. Overridable so tests can point the app at a stub server instead of the real Tiingo API - see the end-to-end test below |
 
 ## HTTP endpoints
@@ -95,9 +97,9 @@ Plus `GET /openapi` (OpenAPI spec) and `GET /swagger` (Swagger UI).
 
 Every signal/scan-match entry that has an asset+timeframe includes a `tradingviewUrl` deep link to the matching TradingView chart; Markdown/watchlist output renders these as real links/importable watchlist tokens instead of plain symbol text. A FUTURES-venue asset's URL carries TradingView's `.P` perpetual-contract suffix (e.g. `BINANCE:BITOUSDT.P`) — without it TradingView resolves the symbol against the spot market instead. An EXCHANGE-venue (Tiingo) asset's `tradingviewUrl` is built from its stored, individually-verified `tradingview_ref` (e.g. `NASDAQ:AAPL`, `OTC:SSNLF`, `SSE:601398`) — seeded for all 47 onboarded Tiingo assets; an EXCHANGE-venue asset with no verified ref (any future one not yet checked) gets `null` rather than a guessed/fabricated link.
 
-Every asset has an `assetClass` (`CRYPTO`/`STOCK`/`ETF`/`COMMODITY`) - crypto, a large batch of tokenized Binance stocks/ETFs, and a smaller set of real equities sourced from Tiingo (`provider = TIINGO`) are all onboarded as `STOCK`. Both a company's tokenized Binance asset and its real Tiingo asset can be active at once — these are additive, independent rows, not deduplicated. The `assetClass` query param above filters results to one class; each signal/scan-match entry also includes its own `assetClass` in the response.
+Every asset has an `assetClass` (`CRYPTO`/`STOCK`/`ETF`/`COMMODITY`). The active universe is the 118 MEXC assets seeded by `V25` (50 `CRYPTO`, 50 `STOCK` and 18 `ETF`, the stocks/ETFs being MEXC's tokenized wrappers such as `AAPLONUSDT`). The earlier Binance and Tiingo assets are still in the table but inactive (`V26`). The `assetClass` query param above filters results to one class; each signal/scan-match entry also includes its own `assetClass` in the response.
 
-Every asset also has a `venue` (`SPOT`, `FUTURES`, or `EXCHANGE`) that isn't exposed via the API but determines which provider/host `CandleIngestionService` fetches its candles from: `SPOT`/`FUTURES` route to Binance (`SUPERTREND_BINANCE_SPOT_BASE_URL`/`SUPERTREND_BINANCE_FUTURES_BASE_URL`) — separate Binance products with entirely separate symbol universes — while `EXCHANGE` routes to Tiingo (`SUPERTREND_TIINGO_BASE_URL`) for real equities. Stocks/ETFs tokenized on Binance and a handful of crypto symbols (e.g. `HYPEUSDT`) are `FUTURES`; ordinary crypto defaults to `SPOT`; Tiingo-sourced real equities are `EXCHANGE`.
+Every asset also has a `venue` (`MEXC`, `SPOT`, `FUTURES`, or `EXCHANGE`) that determines which provider/host `CandleIngestionService` fetches its candles from (`GET /candles` reports it in `source`). Since the MEXC migration every active asset is `MEXC`-venue, routed to MEXC (`SUPERTREND_MEXC_BASE_URL`); the rest describes the deactivated assets: `SPOT`/`FUTURES` route to Binance (`SUPERTREND_BINANCE_SPOT_BASE_URL`/`SUPERTREND_BINANCE_FUTURES_BASE_URL`) — separate Binance products with entirely separate symbol universes — while `EXCHANGE` routes to Tiingo (`SUPERTREND_TIINGO_BASE_URL`) for real equities. Stocks/ETFs tokenized on Binance and a handful of crypto symbols (e.g. `HYPEUSDT`) are `FUTURES`; ordinary crypto defaults to `SPOT`; Tiingo-sourced real equities are `EXCHANGE`.
 
 ## Weekly briefings
 
@@ -149,4 +151,4 @@ Uses Testcontainers to spin up a real, throwaway Postgres per integration test c
 mvn verify -Pe2e
 ```
 
-Opt-in only (not part of `mvn test`/plain `mvn verify`) - builds this module's actual Docker image and runs it against a real Postgres container plus a WireMock container stubbing Binance, driving the full pipeline through real HTTP. Takes a few minutes (Docker image build + three containers), which is why it's separate from the fast default suite. See `developer-notes.md` for how it works.
+Opt-in only (not part of `mvn test`/plain `mvn verify`) - builds this module's actual Docker image and runs it against a real Postgres container plus a WireMock container stubbing MEXC's klines API, driving the full pipeline through real HTTP. Takes a few minutes (Docker image build + three containers), which is why it's separate from the fast default suite. See `developer-notes.md` for how it works.
