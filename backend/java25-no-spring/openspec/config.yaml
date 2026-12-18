@@ -1,0 +1,28 @@
+schema: spec-driven
+
+# Shown to the AI when it writes any artifact for a change in this module.
+# Keep it short; point to AGENTS.md and developer-notes.md rather than copying them.
+context: |
+  Module: backend/java25-no-spring of Project Columbo (public repo). Java 25, no framework:
+  Javalin HTTP, plain JDBC DAOs, Flyway, HikariCP, Jackson, SLF4J; Postgres. Main.main() is the
+  composition root. Pipeline: ingest D1 (MEXC, the only active provider) -> D1 SuperTrend(10, 3.0)
+  -> D1 signals -> D1 pulse -> W1 rollup -> W1 indicators/signals/pulse.
+  Shared repo rules: /AGENTS.md. Module conventions and gotchas: developer-notes.md.
+  Decision record: openspec/changes/*/design.md (many shipped changes are unarchived).
+  The API is consumed by a chart frontend and by an AI agent; @OpenApi annotations are its only docs.
+
+rules:
+  proposal:
+    - Check openspec/specs/ and unarchived changes for existing capability names before naming a new one
+    - Say explicitly whether the change is additive or BREAKING for API consumers
+    - List out-of-scope items
+  design:
+    - Record rejected alternatives for each decision
+    - Verify any non-routine SQL/DDL against a real Postgres before calling it decided
+    - Follow the code when docs and code disagree, and note the conflict
+  specs:
+    - Use concrete example values (real symbols, timeframes) in scenarios
+  tasks:
+    - Include updating @OpenApi descriptions for any API change, and developer-notes.md/README.md when a convention or env var changes
+    - End with a full `mvn clean test` run, `mvn verify -Pe2e` when ingestion/pipeline/Docker changes, and a post-deploy spot-check task
+    - Never put personal details, secrets or private repo names in any artifact

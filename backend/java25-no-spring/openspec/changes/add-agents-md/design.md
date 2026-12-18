@@ -18,7 +18,7 @@ There are almost no decision comments in the code: one `TODO` in `backend/java` 
 
 **Non-Goals:**
 - Fixing the stale docs listed in D5. That is a separate follow-up.
-- Archiving shipped OpenSpec changes, or adding an `openspec/config.yaml`.
+- Archiving shipped OpenSpec changes.
 - Removing `.junie/guidelines.md` or committing any notes files.
 
 ## Decisions
@@ -63,6 +63,12 @@ These conflicts were found and are left for a follow-up:
   - They name Binance as the data source and SuperTrend(10, 2). The active module uses MEXC and (10, 3.0).
   - They say one run per (provider, timeframe). Since `V20`, it is one run per timeframe.
 - **`candles-market-source/tasks.md`:** task 4.1 is unticked, although the suite passed.
+
+**D6: Add `backend/java25-no-spring/openspec/config.yaml`.**
+Git history shows that no OpenSpec config with content has ever existed. The only one, now `backend/java/openspec/config.yaml`, has always been the `openspec init` template. So every proposal in this module started without project context.
+- The new file gives a short `context:` that points to `AGENTS.md` and `developer-notes.md`.
+- Its `rules:` record conventions the module already follows. Examples: rejected alternatives in designs; `@OpenApi` and doc updates, a full test run and a post-deploy check in tasks; no private details.
+- *Rejected:* a root-level config, because the root has no OpenSpec instance. Filling in `backend/java`'s config, because that backend has no active work.
 
 ## Risks / Trade-offs
 

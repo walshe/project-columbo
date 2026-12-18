@@ -37,7 +37,7 @@ In the active module, MEXC (public klines API, no key) is the only active data s
     - `update-supertrend-settings-and-flip-timing`
     - `optimize-pipeline-per-asset-computation`
   - `openspec/changes/archive/`: archived changes.
-  - No `openspec/config.yaml` authoring rules are configured.
+  - `openspec/config.yaml` holds the module context and per-artifact authoring rules that the OpenSpec CLI adds to every proposal, design, spec and tasks prompt. Update it when a convention changes.
 - **Work in progress**: run `openspec list` (from the module directory) for open changes and task counts. Most remaining open tasks are post-deploy spot-checks. To resume a change, open its `tasks.md`, or run `openspec instructions apply --change <name>`.
 - **Living conventions**: `developer-notes.md`, especially "Known gotchas".
 - **History**: `archive/` (pre-OpenSpec planning, stories and the original PRD-era docs) and `backend/java/openspec/changes/archive/`. These no longer describe the current system.
