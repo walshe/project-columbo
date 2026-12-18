@@ -1,7 +1,7 @@
 # daily-candle-ingestion-continuity Specification
 
 ## Purpose
-TBD - created by archiving change fix-mexc-ingestion-day-gaps. Update Purpose after archive.
+Keep stored D1 candles continuous: one close-time convention, resume without skipping bars, backfill late-listed assets, report gaps, and roll up each completed week.
 ## Requirements
 ### Requirement: Single close-time convention for stored candles
 Every D1 candle the system stores SHALL have `closeTime = openTime + 1 day - 1 ms`, regardless of the provider's native close-time representation. `MexcMarketDataProvider` SHALL derive the close time from the kline's open time rather than storing MEXC's raw close time.

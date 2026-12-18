@@ -8,12 +8,12 @@ context: |
   composition root. Pipeline: ingest D1 (MEXC, the only active provider) -> D1 SuperTrend(10, 3.0)
   -> D1 signals -> D1 pulse -> W1 rollup -> W1 indicators/signals/pulse.
   Shared repo rules: /AGENTS.md. Module conventions and gotchas: developer-notes.md.
-  Decision record: openspec/changes/*/design.md (many shipped changes are unarchived).
+  Decision record: openspec/changes/archive/*/design.md (one per shipped change).
   The API is consumed by a chart frontend and by an AI agent; @OpenApi annotations are its only docs.
 
 rules:
   proposal:
-    - Check openspec/specs/ and unarchived changes for existing capability names before naming a new one
+    - Check openspec/specs/ and changes in progress for existing capability names before naming a new one
     - Say explicitly whether the change is additive or BREAKING for API consumers
     - List out-of-scope items
   design:

@@ -2,7 +2,7 @@
 
 A from-scratch, standalone reimplementation of the SuperTrend indicator and its dependent read/trigger APIs, built with plain Java 25 (no Spring Framework, minimal third-party libraries), applying SOLID principles. It's independent from `backend/java` — no shared code, schema, or database — a parallel evaluation of how much simpler the system becomes without a framework.
 
-The rewrite (`openspec/changes/supertrend-core-java25-rewrite/`) is functionally complete: the full pipeline (ingest → D1 indicators → D1 signals → D1 pulse → W1 rollup → W1 indicators → W1 signals → W1 pulse) and every read/trigger endpoint below are implemented and merged.
+The rewrite (`openspec/changes/archive/2026-12-18-supertrend-core-java25-rewrite/`) is functionally complete: the full pipeline (ingest → D1 indicators → D1 signals → D1 pulse → W1 rollup → W1 indicators → W1 signals → W1 pulse) and every read/trigger endpoint below are implemented and merged.
 
 **New to this codebase?** See [`developer-notes.md`](developer-notes.md) for an architecture/conventions overview — package responsibilities, the pipeline's phase model, domain gotchas (candle boundaries, flip timing, freshness vs. staleness), and testing/logging conventions.
 
@@ -22,7 +22,7 @@ Eleven packages under `walshe.projectcolumbo.supertrend`:
 - `chart` — `CandleChartService`, the read model behind `GET /candles`
 - `shared` — cross-cutting value types (`Timeframe`, `Provider`, `AssetVenue`, `AssetClass`, `TradingViewUrl`, `ProviderSymbol`)
 
-See `openspec/changes/supertrend-core-java25-rewrite/design.md` for the full rationale behind every major decision (why no Spring, why Javalin for HTTP, why plain JDBC, etc.) and its "Final Package Layout" / "Group 16 Validation Results" sections for how this was validated against real market data and against `backend/java`'s equivalent output.
+See `openspec/changes/archive/2026-12-18-supertrend-core-java25-rewrite/design.md` for the full rationale behind every major decision (why no Spring, why Javalin for HTTP, why plain JDBC, etc.) and its "Final Package Layout" / "Group 16 Validation Results" sections for how this was validated against real market data and against `backend/java`'s equivalent output.
 
 ## Running it locally (dev)
 
@@ -131,7 +131,7 @@ Headlines **retest**: W1 trend intact, but D1 has recently flipped counter to it
 
 Both briefings only ever headline *committed* trend state - the state as of last Friday's actual weekly close. A **provisional read** answers a different question: "if the current week closed right now, based on this week's daily closes so far, would this asset's weekly trend flip, and at what price?" It's synthesized from this week's already-ingested D1 candles (no new data source, no extra ingestion), run through the same SuperTrend calculation used everywhere else in this system, and is never persisted - recomputed fresh on every request, with no effect on `signal_state`, `signal_event`, or `candles`. It's also W1-only: a provisional *daily* flip would need genuinely new intraday ingestion (multiple polls a day, or lower-timeframe candles), which this system doesn't do.
 
-A provisional read only ever surfaces when it *disagrees* with the committed state for that asset/timeframe - an asset whose provisional read still agrees with its committed state has nothing new to report, so it's shown as-is with no extra annotation. Early in the week a provisional read can be noisy (it's built from only a few days of data, and the underlying ATR bands are still settling) - treat it as "worth watching," not as a confirmed signal in its own right. See `openspec/changes/provisional-w1-flip-detection/` for the full design rationale.
+A provisional read only ever surfaces when it *disagrees* with the committed state for that asset/timeframe - an asset whose provisional read still agrees with its committed state has nothing new to report, so it's shown as-is with no extra annotation. Early in the week a provisional read can be noisy (it's built from only a few days of data, and the underlying ATR bands are still settling) - treat it as "worth watching," not as a confirmed signal in its own right. See `openspec/changes/archive/2026-12-18-provisional-w1-flip-detection/` for the full design rationale.
 
 ## Logging
 
