@@ -36,7 +36,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * then drives the full pipeline (ingest -&gt; D1 indicators -&gt; D1 signals -&gt; D1 pulse -&gt;
  * W1 rollup -&gt; W1 indicators -&gt; W1 signals -&gt; W1 pulse) through real HTTP exactly as a client
  * would. This is the automated, repeatable counterpart to the one-time manual "Group 16"
- * validation documented in {@code openspec/changes/supertrend-core-java25-rewrite/design.md},
+ * validation documented in {@code openspec/changes/archive/2026-12-18-supertrend-core-java25-rewrite/design.md},
  * which hit the real Binance API and can't safely be repeated in CI (rate limits, flakiness,
  * non-reproducible market data).
  * <p>
@@ -62,7 +62,7 @@ class PipelineEndToEndIT {
     private static final String BACKFILL_START = "2019-06-01T00:00:00Z"; // before the series, and always >147 days in the past
 
     // 118 assets seeded by V25 (50 CRYPTO + 50 STOCK + 18 ETF), all venue=MEXC - see
-    // openspec/changes/migrate-to-mexc-provider/asset-list.md for the full list.
+    // openspec/changes/archive/2026-12-18-migrate-to-mexc-provider/asset-list.md for the full list.
     private static final int SEEDED_ASSET_COUNT = 118;
     private static final String BEARISH_SYMBOL = "BTCUSDT";
     // A real seeded CRYPTO-class symbol, overridden to return Binance/MEXC's shared "invalid

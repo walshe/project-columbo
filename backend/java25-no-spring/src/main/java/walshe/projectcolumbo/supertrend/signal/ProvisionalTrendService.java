@@ -36,7 +36,7 @@ import java.util.Optional;
  * on the latest ingested D1 close, would this asset's weekly trend flip, and at what price?" -
  * entirely in-memory, recomputed fresh on every call. Never persisted: no write to
  * {@code signal_state}, {@code signal_event}, or {@code candles} results from calling this. W1
- * only - see {@code openspec/changes/provisional-w1-flip-detection/design.md} for why D1/intraday
+ * only - see {@code openspec/changes/archive/2026-12-18-provisional-w1-flip-detection/design.md} for why D1/intraday
  * provisional detection is explicitly out of scope (it would need genuinely new intraday
  * ingestion, not just a different computation).
  * <p>

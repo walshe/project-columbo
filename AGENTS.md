@@ -30,15 +30,16 @@ In the active module, MEXC (public klines API, no key) is the only active data s
 
 - **OpenSpec**: each backend has its own instance at `backend/<name>/openspec/`. Work there with `cd backend/java25-no-spring`.
   - `openspec/specs/`: current specs.
-  - `openspec/changes/<name>/`: one folder per change, holding `proposal.md`, `design.md`, `specs/` and `tasks.md`. **Many shipped changes were never archived, so `changes/*/design.md` is the main decision record.** Read it before changing an area. Examples:
+  - `openspec/changes/<name>/`: changes in progress, one folder each, holding `proposal.md`, `design.md`, `specs/` and `tasks.md`.
+  - `openspec/changes/archive/<date>-<name>/`: shipped changes. **Their `design.md` files are the main decision record**: read the relevant one before changing an area. Examples:
     - `supertrend-core-java25-rewrite`: why no Spring, why Javalin and plain JDBC.
     - `migrate-to-mexc-provider`
     - `add-asset-venue-routing`
     - `update-supertrend-settings-and-flip-timing`
     - `optimize-pipeline-per-asset-computation`
-  - `openspec/changes/archive/`: archived changes.
+  - Archiving a change merges its spec deltas into `openspec/specs/` (`openspec archive <name>`). Do it once the change is merged and its post-deploy checks are done.
   - `openspec/config.yaml` holds the module context and per-artifact authoring rules that the OpenSpec CLI adds to every proposal, design, spec and tasks prompt. Update it when a convention changes.
-- **Work in progress**: run `openspec list` (from the module directory) for open changes and task counts. Most remaining open tasks are post-deploy spot-checks. To resume a change, open its `tasks.md`, or run `openspec instructions apply --change <name>`.
+- **Work in progress**: run `openspec list` (from the module directory) for open changes and task counts. To resume a change, open its `tasks.md`, or run `openspec instructions apply --change <name>`.
 - **Living conventions**: `developer-notes.md`, especially "Known gotchas".
 - **History**: `archive/` (pre-OpenSpec planning, stories and the original PRD-era docs) and `backend/java/openspec/changes/archive/`. These no longer describe the current system.
 - `.junie/guidelines.md` is Spring Boot guidance for `backend/java` only. It does not apply to the Java 25 module.
