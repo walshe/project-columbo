@@ -5,13 +5,13 @@ Project Columbo is a deterministic signal-detection engine, not a trading bot: i
 ## Core model (shared across all three backends)
 
 ```
-Market data provider (Binance)
+Market data provider (Binance; MEXC in backend/java25-no-spring)
         │  finalized OHLCV candles
         ▼
 Candle ingestion  ──idempotent upsert──►  Candle store (Postgres)
         │
         ▼
-Indicator computation (SuperTrend(10, 2), per-asset)
+Indicator computation (SuperTrend, ATR 10 × 2.0; × 3.0 in backend/java25-no-spring)
         │
         ▼
 Signal state detection  ──►  flip events (bullish ↔ bearish)
@@ -29,7 +29,7 @@ Same shape on both D1 (daily) and W1 (weekly) — W1 candles are rolled up from 
 - Compute only on **finalized** candles — never a partial/in-progress one.
 - Every signal event is anchored to the candle's **close time**, in UTC — never to wall-clock detection time.
 - Candle/indicator upserts are **idempotent**, keyed on `(asset, timeframe, close_time)`; if a provider revises an already-stored candle, that's logged (not silently overwritten or duplicated).
-- One pipeline run per `(provider, timeframe)` at a time — concurrent runs are rejected, not queued or merged.
+- One pipeline run at a time per `(provider, timeframe)`, or per timeframe in `backend/java25-no-spring` (migration `V20`) — concurrent runs are rejected, not queued or merged.
 
 ## Three parallel implementations
 

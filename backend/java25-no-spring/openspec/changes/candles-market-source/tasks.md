@@ -22,5 +22,5 @@
 
 ## 4. Verify
 
-- [ ] 4.1 Run the full `java25-no-spring` test suite green
+- [x] 4.1 Run the full `java25-no-spring` test suite green
 - [ ] 4.2 Run the app locally and spot-check `GET /api/v1/candles?symbol=BTCUSDT&timeframe=D1` shows the example `exchange`/`source`
