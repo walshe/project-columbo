@@ -1,5 +1,6 @@
 package walshe.projectcolumbo.supertrend.api;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import io.javalin.Javalin;
@@ -125,6 +126,22 @@ class OpenApiDocumentationIntegrationTest {
                     .contains("\"/api/v1/candles/coverage\"")
                     .contains("\"/api/v1/candles\"")
                     .contains("\"/api/v1/internal/ingestion/run\"");
+        });
+    }
+
+    @Test
+    void candlesDocumentationDescribesExchangeAndSource() {
+        JavalinTest.test(newApp(), (server, client) -> {
+            Response response = client.get("/openapi");
+            JsonNode spec = JsonSupport.OBJECT_MAPPER.readTree(response.body().string());
+            String description = spec.at("/paths/~1api~1v1~1candles/get/description").asText();
+            assertThat(description)
+                    .contains("`exchange`")
+                    .contains("null for a real equity with no verified TradingView reference")
+                    .contains("`source`")
+                    .contains("`symbol`, the ticker exactly as Columbo sends it");
+            String schemas = spec.at("/components/schemas").toString();
+            assertThat(schemas).contains("\"exchange\"").contains("\"source\"");
         });
     }
 
