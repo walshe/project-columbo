@@ -38,7 +38,7 @@ public final class WeeklyTrendBriefingFormatter {
         // alongside confluence - it's the exact same data as the pullback briefing's headline
         // (same TrendAlignmentService call, same maxRetestAgeDays), and "W1 intact but D1
         // currently against it" is a pullback-briefing question, not a "what's already confirmed"
-        // one. See openspec/changes/dedupe-weekly-briefing-retest/ for the full rationale - each
+        // one. See openspec/changes/archive/2026-12-18-dedupe-weekly-briefing-retest/ for the full rationale - each
         // report now owns exactly one thesis instead of both showing the same list.
         WeeklyBriefingFormatting.appendSignalList(md, "Bullish Confluence (W1+D1)", alignment.bullishConfluence(), now, Map.of());
         if (showBearish) {

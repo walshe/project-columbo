@@ -13,7 +13,7 @@
     <description>
         Standalone Java 25 reimplementation of the SuperTrend indicator and its dependent APIs.
         No Spring Framework. Minimal third-party libraries. SOLID principles.
-        See openspec/changes/supertrend-core-java25-rewrite/ for the full proposal.
+        See openspec/changes/archive/2026-12-18-supertrend-core-java25-rewrite/ for the full proposal.
     </description>
 
     <properties>
