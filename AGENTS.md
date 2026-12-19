@@ -2,6 +2,7 @@
 
 Context for any coding assistant (Claude Code, Codex, Cursor, Copilot, Gemini CLI) working in this repo.
 Keep it short and point to other files. Update it in the same PR as any change that makes it wrong.
+`CLAUDE.md` and `GEMINI.md` each import this file (`@AGENTS.md`), so Claude Code and Gemini CLI read the same rules.
 
 ## What this is
 
@@ -28,7 +29,7 @@ In the active module, MEXC (public klines API, no key) is the only active data s
 
 ## Where the decisions are
 
-- **OpenSpec**: each backend has its own instance at `backend/<name>/openspec/`. Work there with `cd backend/java25-no-spring`.
+- **OpenSpec**: lives per backend at `backend/<name>/openspec/`. Work in `backend/java25-no-spring` (`cd` there first); it is the only configured instance. `backend/java/openspec/` holds history only (its `config.yaml` is the empty template), and `backend/supabase` has none.
   - `openspec/specs/`: current specs.
   - `openspec/changes/<name>/`: changes in progress, one folder each, holding `proposal.md`, `design.md`, `specs/` and `tasks.md`.
   - `openspec/changes/archive/<date>-<name>/`: shipped changes. **Their `design.md` files are the main decision record**: read the relevant one before changing an area. Examples:
@@ -39,10 +40,11 @@ In the active module, MEXC (public klines API, no key) is the only active data s
     - `optimize-pipeline-per-asset-computation`
   - Archiving a change merges its spec deltas into `openspec/specs/` (`openspec archive <name>`). Do it once the change is merged and its post-deploy checks are done.
   - `openspec/config.yaml` holds the module context and per-artifact authoring rules that the OpenSpec CLI adds to every proposal, design, spec and tasks prompt. Update it when a convention changes.
+  - The `/opsx:*` commands and OpenSpec skills are generated per tool into gitignored folders, so a fresh clone has none. Generate them from the module directory with `openspec init --tools <tool>` (e.g. `claude`, `codex`, `cursor`, `gemini`; `openspec init --help` lists all). It keeps the existing `config.yaml`. They all read the same rules from `config.yaml` through `openspec instructions`.
 - **Work in progress**: run `openspec list` (from the module directory) for open changes and task counts. To resume a change, open its `tasks.md`, or run `openspec instructions apply --change <name>`.
 - **Living conventions**: `developer-notes.md`, especially "Known gotchas".
 - **History**: `archive/` (pre-OpenSpec planning, stories and the original PRD-era docs) and `backend/java/openspec/changes/archive/`. These no longer describe the current system.
-- `.junie/guidelines.md` is Spring Boot guidance for `backend/java` only. It does not apply to the Java 25 module.
+- `.junie/guidelines.md` is Spring Boot guidance for `backend/java` only. It does not apply to the Java 25 module; its first lines say so and point here.
 
 ## Commands
 
@@ -109,7 +111,7 @@ The active module is `backend/java25-no-spring`. Run everything from that direct
 - **Never commit:**
   - `.env` and `.env.*`, and `backend/supabase/.env.local`.
   - Any API key, token, password or Supabase service-role key.
-  - Per-tool AI folders: `.claude/`, `.gemini/`, `.qwen/`, `.junie/`. The one exception is the legacy tracked `.junie/guidelines.md`.
+  - Per-tool AI folders: `.claude/`, `.gemini/`, `.qwen/`, `.junie/`, `.codex/`, `.cursor/`, and a `.github/` that `openspec init` creates inside a backend folder. The one exception is the legacy tracked `.junie/guidelines.md`.
   - IDE folders (`.idea/` beyond what is already tracked, `.vscode/`).
   - `**/reference/` (large local data dumps).
   - Build output (`**/target/`, `**/build/`).

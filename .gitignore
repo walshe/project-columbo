@@ -11,6 +11,10 @@ Thumbs.db
 .qwen/
 .gemini/
 .junie/
+.codex/
+.cursor/
+# openspec init --tools github-copilot writes here when run in a module dir
+backend/*/.github/
 
 # IDEs/editors (root level)
 .idea/
