@@ -1,3 +1,5 @@
+> **Scope:** this file applies to `backend/java` (Spring Boot) only. For the active module, `backend/java25-no-spring` (no framework), and for repo-wide rules, read [`AGENTS.md`](../AGENTS.md) instead.
+
 # Spring Boot Guidelines
 
 ## 1. Prefer Constructor Injection over Field/Setter Injection
